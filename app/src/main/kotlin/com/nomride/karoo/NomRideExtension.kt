@@ -52,12 +52,12 @@ class NomRideExtension : KarooExtension("nomride", BuildConfig.VERSION_NAME) {
 
     override val types by lazy {
         listOf(
-            CarbBalanceDataType(tracker, extension),
+            CarbBalanceDataType(tracker, preferences, extension),
             CarbsBurnedDataType(tracker, extension),
             CarbsEatenDataType(tracker, extension),
             BurnRateDataType(tracker, extension),
-            QuickLogStatusDataType(tracker, extension),
-            HydrationDataType(tracker, extension),
+            QuickLogStatusDataType(tracker, preferences, extension),
+            HydrationDataType(tracker, preferences, extension),
         )
     }
 

@@ -4,6 +4,10 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.nomride.model.FoodTemplate
 import com.nomride.model.RideNutritionState
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import timber.log.Timber
@@ -43,6 +47,22 @@ class Preferences(context: Context) {
     var fitExportEnabled: Boolean
         get() = prefs.getBoolean(KEY_FIT_EXPORT, false)
         set(value) = prefs.edit().putBoolean(KEY_FIT_EXPORT, value).apply()
+
+    // Tapping a graphical data field opens the log screen. Off keeps the Karoo's
+    // long-press-to-edit on those fields (a tappable field takes the whole touch).
+    var tapToLog: Boolean
+        get() = prefs.getBoolean(KEY_TAP_TO_LOG, true)
+        set(value) = prefs.edit().putBoolean(KEY_TAP_TO_LOG, value).apply()
+
+    /** Emits [tapToLog] now and whenever it changes, so open data fields update right away. */
+    fun tapToLogFlow(): Flow<Boolean> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_TAP_TO_LOG) trySend(tapToLog)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        trySend(tapToLog)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.distinctUntilChanged()
 
     // Start reminders after N minutes
     var reminderStartMinutes: Int
@@ -92,6 +112,7 @@ class Preferences(context: Context) {
         private const val KEY_DRINK_INTERVAL = "drink_interval"
         private const val KEY_SOUND_ENABLED = "sound_enabled"
         private const val KEY_FIT_EXPORT = "fit_export"
+        private const val KEY_TAP_TO_LOG = "tap_to_log"
         private const val KEY_REMINDER_START = "reminder_start"
         private const val KEY_FOOD_TEMPLATES = "food_templates"
         private const val KEY_NUTRITION_STATE = "nutrition_state"

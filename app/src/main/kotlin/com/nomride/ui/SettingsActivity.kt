@@ -104,6 +104,7 @@ fun SettingsScreen(
     var drinkInterval by remember { mutableIntStateOf(preferences.drinkIntervalMinutes) }
     var reminderStart by remember { mutableIntStateOf(preferences.reminderStartMinutes) }
     var soundEnabled by remember { mutableStateOf(preferences.soundEnabled) }
+    var tapToLog by remember { mutableStateOf(preferences.tapToLog) }
     var fitExport by remember { mutableStateOf(preferences.fitExportEnabled) }
     var ftpOverride by remember { mutableIntStateOf(preferences.ftpOverride) }
     var weightOverride by remember { mutableStateOf(preferences.weightOverride) }
@@ -313,6 +314,18 @@ fun SettingsScreen(
 
             // === ALERTS & DATA ===
             SettingsSection(title = "OPTIONS") {
+                // Off restores the Karoo's long-press-to-edit on NomRide's fields.
+                ToggleRow(
+                    label = "Tap fields to log",
+                    checked = tapToLog,
+                    activeColor = Accent,
+                    onToggle = {
+                        tapToLog = it
+                        preferences.tapToLog = it
+                    },
+                    isCompact = isCompact,
+                )
+                CardDivider()
                 ToggleRow(
                     label = "Sound alerts",
                     checked = soundEnabled,

@@ -65,7 +65,7 @@ Black background with blue (#3B82F6) value text. Shows total water intake, rate 
 
 There are two ways to log, and both open the same picker of your food templates (or water amounts):
 
-1. **Tap a data field.** Add the **Carb Balance** or **Quick Log** field to a ride page, then tap it during a ride to open the food picker. Tap the **Hydration** field to open the water picker. A short tick confirms the tap; tap an item to log it.
+1. **Tap a data field.** Add the **Carb Balance** or **Quick Log** field to a ride page, then tap it during a ride to open the food picker. Tap the **Hydration** field to open the water picker. A short tick confirms the tap; tap an item to log it. A tappable field no longer opens the Karoo's long-press field editor: turn off **Tap fields to log** in NomRide's settings to get long-press back.
 2. **Bonus actions.** Assign the actions below to a button in the Karoo's controller/button settings (or to a remote such as SRAM AXS or an ANT+ controller).
 
 Edit your food templates, and pick the default (★) used by Quick Gel and eat reminders, in NomRide's settings: tap NomRide in the Karoo's extension list.
@@ -114,6 +114,7 @@ Tap the extension in Karoo's extension list to open settings:
 - **Eat Reminder Interval** — how often to remind you to eat (15/20/30/45/60 min)
 - **Drink Reminder Interval** — how often to remind you to drink
 - **Sound Alerts** — enable/disable audible reminders
+- **Tap fields to log** — tap the Carb Balance, Quick Log or Hydration field to open the log screen (on by default; turn off to keep long-press-to-edit)
 - **FIT Export** — toggle carb data in FIT files (carbs_burned, carbs_eaten, carb_balance as DeveloperFields)
 
 ## How It Works
