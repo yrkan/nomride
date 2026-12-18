@@ -22,26 +22,40 @@ fun QuickLogStatusView(
     balance: Double,
     burnRateGph: Double,
     viewConfig: ViewConfig,
+    lastIntakeAmount: String? = null,
 ) {
     val layoutSize = getLayoutSize(viewConfig)
+    val hasIntake = lastIntakeName != null
     val emoji = lastIntakeEmoji ?: ""
     val name = lastIntakeName ?: NO_DATA
-    // Short: emoji only (or name if no emoji). Long: "emoji name" or just name.
-    val shortDisplay = emoji.ifEmpty { name }
-    val fullDisplay = if (emoji.isNotEmpty() && lastIntakeName != null) "$emoji $name" else name
+    // "⚡ Energy Gel · 25g". The amount is left out when the name already ends with it
+    // ("500ml water", "Custom 30g").
+    val nameDisplay = if (emoji.isNotEmpty() && hasIntake) "$emoji $name" else name
+    val display = if (lastIntakeAmount != null && hasIntake && !name.endsWith(lastIntakeAmount)) {
+        "$nameDisplay · $lastIntakeAmount"
+    } else {
+        nameDisplay
+    }
+    val nameColor = if (hasIntake) GlanceColors.Food else GlanceColors.Label
     val timeAgo = formatMinutesAgo(lastIntakeTimestampMs)
     val minutesAgo = if (lastIntakeTimestampMs > 0) {
         ((System.currentTimeMillis() - lastIntakeTimestampMs) / 60_000).toInt()
     } else -1
+    val timeColor = if (minutesAgo >= 0) GlanceColors.timeSinceColor(minutesAgo) else GlanceColors.Label
 
     DataFieldContainer {
         when (layoutSize) {
             LayoutSize.SMALL -> {
-                ValueText(
-                    text = shortDisplay,
-                    color = if (lastIntakeName != null) GlanceColors.White else GlanceColors.Label,
-                    fontSize = 14.sp,
-                )
+                Column(
+                    modifier = GlanceModifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    LabelText(text = "LAST FOOD", fontSize = 10.sp)
+                    ValueText(text = nameDisplay, color = nameColor, fontSize = 15.sp, maxLines = 2)
+                    if (hasIntake && lastIntakeAmount != null && !name.endsWith(lastIntakeAmount)) {
+                        ValueText(text = lastIntakeAmount, color = GlanceColors.White, fontSize = 20.sp)
+                    }
+                }
             }
 
             LayoutSize.SMALL_WIDE -> {
@@ -50,11 +64,10 @@ fun QuickLogStatusView(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     LabelText(text = "LAST FOOD", fontSize = 10.sp)
-                    ValueText(
-                        text = shortDisplay,
-                        color = if (lastIntakeName != null) GlanceColors.Food else GlanceColors.Label,
-                        fontSize = 18.sp,
-                    )
+                    ValueText(text = display, color = nameColor, fontSize = 18.sp)
+                    if (hasIntake) {
+                        LabelText(text = timeAgo, fontSize = 11.sp, color = timeColor)
+                    }
                 }
             }
 
@@ -64,17 +77,15 @@ fun QuickLogStatusView(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     LabelText(text = "LAST FOOD", fontSize = 10.sp)
+                    ValueText(text = display, color = nameColor, fontSize = 18.sp)
                     Spacer(modifier = GlanceModifier.height(2.dp))
-                    TripleMetric(
-                        label1 = "NAME",
-                        value1 = shortDisplay,
-                        value1Color = if (lastIntakeName != null) GlanceColors.Food else GlanceColors.Label,
-                        label2 = "AGO",
-                        value2 = timeAgo,
-                        value2Color = if (minutesAgo >= 0) GlanceColors.timeSinceColor(minutesAgo) else GlanceColors.Label,
-                        label3 = "BAL",
-                        value3 = "${balance.toInt()}g",
-                        value3Color = GlanceColors.White,
+                    DualMetric(
+                        label1 = "AGO",
+                        value1 = timeAgo,
+                        value1Color = timeColor,
+                        label2 = "BAL",
+                        value2 = "${balance.toInt()}g",
+                        value2Color = GlanceColors.White,
                         labelFontSize = 9.sp,
                         valueFontSize = 14.sp,
                     )
@@ -87,18 +98,10 @@ fun QuickLogStatusView(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     LabelText(text = "LAST FOOD", fontSize = 11.sp)
-                    ValueText(
-                        text = fullDisplay,
-                        color = if (lastIntakeName != null) GlanceColors.Food else GlanceColors.Label,
-                        fontSize = 18.sp,
-                    )
+                    ValueText(text = display, color = nameColor, fontSize = 18.sp, maxLines = 2)
                     if (lastIntakeTimestampMs > 0) {
                         Spacer(modifier = GlanceModifier.height(2.dp))
-                        LabelText(
-                            text = timeAgo,
-                            fontSize = 12.sp,
-                            color = GlanceColors.timeSinceColor(minutesAgo),
-                        )
+                        LabelText(text = timeAgo, fontSize = 12.sp, color = timeColor)
                     }
                 }
             }
@@ -109,18 +112,14 @@ fun QuickLogStatusView(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     LabelText(text = "LAST FOOD", fontSize = 11.sp)
-                    ValueText(
-                        text = fullDisplay,
-                        color = if (lastIntakeName != null) GlanceColors.Food else GlanceColors.Label,
-                        fontSize = 28.sp,
-                    )
+                    ValueText(text = display, color = nameColor, fontSize = 28.sp, maxLines = 2)
                     Spacer(modifier = GlanceModifier.height(4.dp))
                     GlanceDivider()
                     Spacer(modifier = GlanceModifier.height(4.dp))
                     MetricValueRow(
                         label = "TIME",
                         value = timeAgo,
-                        valueColor = if (minutesAgo >= 0) GlanceColors.timeSinceColor(minutesAgo) else GlanceColors.Label,
+                        valueColor = timeColor,
                         fontSize = 16.sp,
                     )
                     Spacer(modifier = GlanceModifier.height(2.dp))
@@ -146,14 +145,10 @@ fun QuickLogStatusView(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     LabelText(text = "LAST FOOD", fontSize = 11.sp)
-                    ValueText(
-                        text = fullDisplay,
-                        color = if (lastIntakeName != null) GlanceColors.Food else GlanceColors.Label,
-                        fontSize = 16.sp,
-                    )
+                    ValueText(text = display, color = nameColor, fontSize = 16.sp, maxLines = 3)
                     if (lastIntakeTimestampMs > 0) {
                         Spacer(modifier = GlanceModifier.height(2.dp))
-                        LabelText(text = timeAgo, fontSize = 13.sp, color = GlanceColors.timeSinceColor(minutesAgo))
+                        LabelText(text = timeAgo, fontSize = 13.sp, color = timeColor)
                     }
                     Spacer(modifier = GlanceModifier.height(2.dp))
                     LabelText(text = "Bal: ${balance.toInt()}g", fontSize = 13.sp)
