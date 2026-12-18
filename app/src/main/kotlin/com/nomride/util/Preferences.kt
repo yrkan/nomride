@@ -18,16 +18,6 @@ class Preferences(context: Context) {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    // FTP override (0 = use Karoo profile)
-    var ftpOverride: Int
-        get() = prefs.getInt(KEY_FTP_OVERRIDE, 0)
-        set(value) = prefs.edit().putInt(KEY_FTP_OVERRIDE, value).apply()
-
-    // Weight override (0 = use Karoo profile)
-    var weightOverride: Float
-        get() = prefs.getFloat(KEY_WEIGHT_OVERRIDE, 0f)
-        set(value) = prefs.edit().putFloat(KEY_WEIGHT_OVERRIDE, value).apply()
-
     // Eat reminder interval in minutes
     var eatIntervalMinutes: Int
         get() = prefs.getInt(KEY_EAT_INTERVAL, 20)
@@ -106,8 +96,6 @@ class Preferences(context: Context) {
     }
 
     companion object {
-        private const val KEY_FTP_OVERRIDE = "ftp_override"
-        private const val KEY_WEIGHT_OVERRIDE = "weight_override"
         private const val KEY_EAT_INTERVAL = "eat_interval"
         private const val KEY_DRINK_INTERVAL = "drink_interval"
         private const val KEY_SOUND_ENABLED = "sound_enabled"

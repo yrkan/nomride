@@ -2,7 +2,6 @@ package com.nomride.engine
 
 import com.nomride.karoo.consumerFlow
 import com.nomride.karoo.streamDataFlow
-import com.nomride.util.Preferences
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.models.DataType
 import io.hammerhead.karooext.models.RideState
@@ -14,15 +13,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
 class CarbBurnEngine(
     private val karooSystem: KarooSystemService,
     private val tracker: CarbBalanceTracker,
-    private val preferences: Preferences,
 ) {
     private var prevCalories = -1.0
     private var job: Job? = null
@@ -31,18 +30,16 @@ class CarbBurnEngine(
 
     fun start(scope: CoroutineScope) {
         job = scope.launch {
-            val userProfile = karooSystem.consumerFlow<UserProfile>().first()
-            val ftp = if (preferences.ftpOverride > 0) preferences.ftpOverride else userProfile.ftp
-            hasFtp = ftp > 0
-            Timber.d("User FTP: %d (override: %d), Weight: %.1f", userProfile.ftp, preferences.ftpOverride, userProfile.weight)
+            val profileFlow = karooSystem.consumerFlow<UserProfile>()
+            val userProfile = profileFlow.first()
+            hasFtp = userProfile.ftp > 0
+            Timber.d("User FTP: %d", userProfile.ftp)
 
             if (!hasFtp) {
                 karooSystem.dispatch(
                     SystemNotification(
                         "nomride-no-ftp",
-                        "Set your FTP for accurate tracking. Open NomRide settings or Karoo profile.",
-                        action = "Open Settings",
-                        actionIntent = "com.nomride.SETTINGS",
+                        "Set your FTP in your Karoo profile for accurate carb tracking.",
                     ),
                 )
             }
@@ -50,19 +47,21 @@ class CarbBurnEngine(
             val caloriesFlow = karooSystem.streamDataFlow(DataType.Type.CALORIES)
                 .mapNotNull { (it as? StreamState.Streaming)?.dataPoint?.singleValue }
 
-            val ftpPercentFlow: Flow<Double> = if (hasFtp) {
-                karooSystem.streamDataFlow(DataType.Type.PERCENT_MAX_FTP)
-                    .mapNotNull { (it as? StreamState.Streaming)?.dataPoint?.singleValue }
-            } else {
-                // No FTP — use fixed 55% estimate
-                flow { emit(65.0) }
-            }
+            // Power as % of the Karoo profile's FTP, or null when there is no power reading (no
+            // power meter, dropout). Burn then uses the fixed estimate; before, it waited for a
+            // reading and recorded nothing on rides without power.
+            val ftpPercentFlow: Flow<Double?> = karooSystem.streamDataFlow(DataType.Type.PERCENT_MAX_FTP)
+                .map { (it as? StreamState.Streaming)?.dataPoint?.singleValue }
+                .onStart { emit(null) }
+
+            // Live, so an FTP change in the Karoo profile applies without restarting NomRide.
+            val profileFtpFlow = profileFlow.map { it.ftp }.onStart { emit(userProfile.ftp) }
 
             val rideStateFlow = karooSystem.consumerFlow<RideState>()
 
-            combine(caloriesFlow, ftpPercentFlow, rideStateFlow) { totalCalories, ftpPercent, rideState ->
-                Triple(totalCalories, ftpPercent, rideState)
-            }.collect { (totalCalories, ftpPercent, rideState) ->
+            combine(caloriesFlow, ftpPercentFlow, profileFtpFlow, rideStateFlow) { totalCalories, ftpPercent, profileFtp, rideState ->
+                BurnSample(totalCalories, ftpPercent, profileFtp, rideState)
+            }.collect { (totalCalories, ftpPercent, profileFtp, rideState) ->
                 when (rideState) {
                     is RideState.Recording -> {
                         if (prevCalories < 0) {
@@ -73,10 +72,11 @@ class CarbBurnEngine(
                         val deltaKcal = totalCalories - prevCalories
                         prevCalories = totalCalories
                         if (deltaKcal > 0 && deltaKcal < 50) {
-                            val carbFraction = if (hasFtp) {
+                            hasFtp = profileFtp > 0
+                            val carbFraction = if (hasFtp && ftpPercent != null) {
                                 IntensityZone.getCarbFraction(ftpPercent)
                             } else {
-                                0.55 // Default estimate without FTP
+                                DEFAULT_CARB_FRACTION
                             }
                             val deltaCarbsGrams = deltaKcal * carbFraction / 4.0
                             tracker.addBurned(deltaCarbsGrams)
@@ -97,5 +97,17 @@ class CarbBurnEngine(
     fun stop() {
         job?.cancel()
         job = null
+    }
+
+    private data class BurnSample(
+        val totalCalories: Double,
+        val ftpPercent: Double?,
+        val profileFtp: Int,
+        val rideState: RideState,
+    )
+
+    companion object {
+        /** Share of calories from carbs when intensity is unknown (no FTP or no power). */
+        private const val DEFAULT_CARB_FRACTION = 0.55
     }
 }

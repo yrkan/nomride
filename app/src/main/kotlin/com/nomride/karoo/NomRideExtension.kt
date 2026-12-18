@@ -122,7 +122,7 @@ class NomRideExtension : KarooExtension("nomride", BuildConfig.VERSION_NAME) {
         karooSystem = KarooSystemService(this)
         preferences = Preferences(applicationContext)
         tracker = CarbBalanceTracker(preferences)
-        burnEngine = CarbBurnEngine(karooSystem, tracker, preferences)
+        burnEngine = CarbBurnEngine(karooSystem, tracker)
         alertManager = EatAlertManager(karooSystem, tracker, preferences)
 
         NomRideExtensionHolder.tracker = tracker
