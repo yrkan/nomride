@@ -65,12 +65,15 @@ class QuickLogActivity : ComponentActivity() {
         preferences = NomRideExtensionHolder.preferences ?: Preferences(applicationContext)
 
         val mode = intent?.getStringExtra("mode") ?: "food"
+        val undoLabel = NomRideExtensionHolder.tracker?.undoableEntry()?.let { undoLabel(it) }
 
         setContent {
             NomRideTheme {
                 if (mode == "water") {
                     WaterLogScreen(
                         onLog = { ml -> logWater(ml) },
+                        undoLabel = undoLabel,
+                        onUndo = { undoLast() },
                         onCancel = { finish() },
                     )
                 } else {
@@ -78,6 +81,8 @@ class QuickLogActivity : ComponentActivity() {
                         templates = preferences.loadFoodTemplates(),
                         onLog = { template -> logFood(template) },
                         onLogCustom = { grams -> logCustom(grams) },
+                        undoLabel = undoLabel,
+                        onUndo = { undoLast() },
                         onCancel = { finish() },
                     )
                 }
@@ -122,6 +127,21 @@ class QuickLogActivity : ComponentActivity() {
         finish()
     }
 
+    private fun undoLast() {
+        val tracker = NomRideExtensionHolder.tracker
+        val entry = tracker?.undoableEntry()
+        val message = if (entry != null && tracker.undoLast()) "Undid ${undoLabel(entry)}" else "Nothing to undo (over 60 s ago)"
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        finish()
+    }
+
+    /** "⚡ Energy Gel (25g)" or "500ml water". */
+    private fun undoLabel(entry: IntakeEntry): String {
+        val name = listOfNotNull(entry.templateEmoji, entry.templateName).joinToString(" ").ifEmpty { "last entry" }
+        val grams = "${entry.carbsGrams.toInt()}g"
+        return if (entry.type == IntakeEntry.IntakeType.FOOD && !name.endsWith(grams)) "$name ($grams)" else name
+    }
+
     private fun logWater(ml: Int) {
         val tracker = NomRideExtensionHolder.tracker
         if (tracker == null) {
@@ -145,6 +165,8 @@ fun FoodLogScreen(
     templates: List<FoodTemplate>,
     onLog: (FoodTemplate) -> Unit,
     onLogCustom: (Int) -> Unit,
+    undoLabel: String? = null,
+    onUndo: () -> Unit = {},
     onCancel: () -> Unit,
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
@@ -312,6 +334,7 @@ fun FoodLogScreen(
                     .padding(horizontal = 12.dp, vertical = if (isCompact) 8.dp else 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (undoLabel != null) UndoRow(undoLabel, onUndo, isCompact)
                 templates.forEach { template ->
                     Row(
                         modifier = Modifier
@@ -390,10 +413,34 @@ fun FoodLogScreen(
     }
 }
 
+/** Shown at the top of the pickers for 60 s after logging, to undo a mistaken entry. */
+@Composable
+private fun UndoRow(label: String, onUndo: () -> Unit, isCompact: Boolean) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(SurfaceVariant)
+            .clickable(onClick = onUndo)
+            .padding(horizontal = 12.dp, vertical = if (isCompact) 10.dp else 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "↩ Undo $label",
+            fontSize = if (isCompact) 13.sp else 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = OnSurface,
+            maxLines = 1,
+        )
+    }
+}
+
 @Composable
 fun WaterLogScreen(
     onLog: (Int) -> Unit,
     onCancel: () -> Unit,
+    undoLabel: String? = null,
+    onUndo: () -> Unit = {},
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val isCompact = screenHeight < 420.dp
@@ -440,6 +487,7 @@ fun WaterLogScreen(
                 .padding(horizontal = 12.dp, vertical = if (isCompact) 8.dp else 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            if (undoLabel != null) UndoRow(undoLabel, onUndo, isCompact)
             waterOptions.forEach { ml ->
                 Box(
                     modifier = Modifier

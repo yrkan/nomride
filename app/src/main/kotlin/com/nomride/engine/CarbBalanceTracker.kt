@@ -16,7 +16,6 @@ class CarbBalanceTracker(private val preferences: Preferences) {
 
     private var lastSaveTimeMs = 0L
     private val saveIntervalMs = 30_000L
-    private val undoWindowMs = 60_000L
     private val debounceMs = 3_000L
     private var lastLogTimeMs = 0L
 
@@ -132,7 +131,7 @@ class CarbBalanceTracker(private val preferences: Preferences) {
         val lastEntry = current.intakeLog.lastOrNull() ?: return false
 
         val now = System.currentTimeMillis()
-        if (now - lastEntry.timestampMs > undoWindowMs) {
+        if (now - lastEntry.timestampMs > UNDO_WINDOW_MS) {
             Timber.d("Undo window expired")
             return false
         }
@@ -167,6 +166,11 @@ class CarbBalanceTracker(private val preferences: Preferences) {
         preferences.clearNutritionState()
     }
 
+    /** The last entry if it can still be undone, else null. */
+    fun undoableEntry(): IntakeEntry? =
+        _stateFlow.value.intakeLog.lastOrNull()
+            ?.takeIf { System.currentTimeMillis() - it.timestampMs <= UNDO_WINDOW_MS }
+
     fun forceSave() {
         preferences.saveNutritionState(_stateFlow.value)
     }
@@ -176,5 +180,10 @@ class CarbBalanceTracker(private val preferences: Preferences) {
             preferences.saveNutritionState(_stateFlow.value)
             lastSaveTimeMs = now
         }
+    }
+
+    companion object {
+        /** How long after logging an entry it can be undone. */
+        const val UNDO_WINDOW_MS = 60_000L
     }
 }
