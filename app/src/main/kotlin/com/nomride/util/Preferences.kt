@@ -54,6 +54,16 @@ class Preferences(context: Context) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
+    // Set while a ride is recording (or paused), cleared when it ends. With [nutritionStateSavedAtMs]
+    // it tells a ride resumed after NomRide or the Karoo restarted from a new ride.
+    var rideInProgress: Boolean
+        get() = prefs.getBoolean(KEY_RIDE_IN_PROGRESS, false)
+        set(value) = prefs.edit().putBoolean(KEY_RIDE_IN_PROGRESS, value).apply()
+
+    /** When the nutrition state was last saved, or 0. */
+    val nutritionStateSavedAtMs: Long
+        get() = prefs.getLong(KEY_STATE_SAVED_AT, 0L)
+
     // Start reminders after N minutes
     var reminderStartMinutes: Int
         get() = prefs.getInt(KEY_REMINDER_START, 30)
@@ -78,7 +88,10 @@ class Preferences(context: Context) {
     }
 
     fun saveNutritionState(state: RideNutritionState) {
-        prefs.edit().putString(KEY_NUTRITION_STATE, json.encodeToString(state)).apply()
+        prefs.edit()
+            .putString(KEY_NUTRITION_STATE, json.encodeToString(state))
+            .putLong(KEY_STATE_SAVED_AT, System.currentTimeMillis())
+            .apply()
     }
 
     fun loadNutritionState(): RideNutritionState? {
@@ -101,6 +114,8 @@ class Preferences(context: Context) {
         private const val KEY_SOUND_ENABLED = "sound_enabled"
         private const val KEY_FIT_EXPORT = "fit_export"
         private const val KEY_TAP_TO_LOG = "tap_to_log"
+        private const val KEY_RIDE_IN_PROGRESS = "ride_in_progress"
+        private const val KEY_STATE_SAVED_AT = "nutrition_state_saved_at"
         private const val KEY_REMINDER_START = "reminder_start"
         private const val KEY_FOOD_TEMPLATES = "food_templates"
         private const val KEY_NUTRITION_STATE = "nutrition_state"

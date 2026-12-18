@@ -39,6 +39,9 @@ class NomRideExtension : KarooExtension("nomride", BuildConfig.VERSION_NAME) {
     companion object {
         private const val CHANNEL_ID = "nomride_foreground"
         private const val NOTIFICATION_ID = 1
+
+        /** A saved ride older than this is not resumed. */
+        private const val RESUME_WINDOW_MS = 6 * 60 * 60 * 1000L
     }
 
     private lateinit var karooSystem: KarooSystemService
@@ -149,12 +152,21 @@ class NomRideExtension : KarooExtension("nomride", BuildConfig.VERSION_NAME) {
                     is RideState.Recording -> {
                         if (!wasRecording) {
                             wasRecording = true
+                            // The saved state is only this ride's if a ride was already in progress
+                            // and saved recently, i.e. NomRide or the Karoo restarted mid-ride.
+                            // Otherwise it's a new ride: drop anything logged before it started or
+                            // left over from a ride whose end NomRide didn't see.
+                            val savedAgoMs = System.currentTimeMillis() - preferences.nutritionStateSavedAtMs
+                            val resumed = preferences.rideInProgress && savedAgoMs < RESUME_WINDOW_MS
+                            if (!resumed) tracker.onNewRide()
+                            preferences.rideInProgress = true
                             tracker.onRideStart()
                         }
                     }
                     is RideState.Idle -> {
                         if (wasRecording) {
                             wasRecording = false
+                            preferences.rideInProgress = false
                             tracker.onRideEnd()
                             // Reset for next ride
                             tracker.onNewRide()
