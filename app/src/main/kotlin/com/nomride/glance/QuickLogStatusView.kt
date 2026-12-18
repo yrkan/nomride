@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
+import androidx.glance.action.Action
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Spacer
@@ -22,6 +23,7 @@ fun QuickLogStatusView(
     balance: Double,
     burnRateGph: Double,
     viewConfig: ViewConfig,
+    tapAction: Action? = null,
 ) {
     val layoutSize = getLayoutSize(viewConfig)
     val emoji = lastIntakeEmoji ?: ""
@@ -34,7 +36,7 @@ fun QuickLogStatusView(
         ((System.currentTimeMillis() - lastIntakeTimestampMs) / 60_000).toInt()
     } else -1
 
-    DataFieldContainer {
+    DataFieldContainer(tapAction = tapAction) {
         when (layoutSize) {
             LayoutSize.SMALL -> {
                 ValueText(

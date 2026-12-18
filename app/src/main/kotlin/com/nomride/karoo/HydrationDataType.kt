@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
+import androidx.glance.appwidget.action.actionStartActivity
 import com.nomride.engine.CarbBalanceTracker
+import com.nomride.ui.QuickLogActivity
 import com.nomride.glance.HydrationView
 import com.nomride.model.IntakeEntry
 import com.nomride.model.RideNutritionState
@@ -73,6 +75,8 @@ class HydrationDataType(
                 }
                 emitter.updateView(result.remoteViews)
             } else {
+                // Tapping the field during a ride opens the water log screen.
+                val tapAction = actionStartActivity(QuickLogActivity.intent(context, QuickLogActivity.MODE_WATER))
                 tracker.stateFlow.collect { state ->
                     val result = glance.compose(context, DpSize.Unspecified) {
                         HydrationView(
@@ -80,6 +84,7 @@ class HydrationDataType(
                             mlPerHour = computeMlPerHour(state),
                             sipCount = computeSipCount(state),
                             viewConfig = config,
+                            tapAction = tapAction,
                         )
                     }
                     emitter.updateView(result.remoteViews)

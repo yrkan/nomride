@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
+import androidx.glance.appwidget.action.actionStartActivity
 import com.nomride.engine.CarbBalanceTracker
+import com.nomride.ui.QuickLogActivity
 import com.nomride.glance.QuickLogStatusView
 import io.hammerhead.karooext.extension.DataTypeImpl
 import io.hammerhead.karooext.internal.Emitter
@@ -59,6 +61,8 @@ class QuickLogStatusDataType(
                 }
                 emitter.updateView(result.remoteViews)
             } else {
+                // Tapping the field during a ride opens the food log screen.
+                val tapAction = actionStartActivity(QuickLogActivity.intent(context, QuickLogActivity.MODE_FOOD))
                 tracker.stateFlow.collect { state ->
                     val result = glance.compose(context, DpSize.Unspecified) {
                         QuickLogStatusView(
@@ -68,6 +72,7 @@ class QuickLogStatusDataType(
                             balance = state.balance,
                             burnRateGph = state.burnRateGph,
                             viewConfig = config,
+                            tapAction = tapAction,
                         )
                     }
                     emitter.updateView(result.remoteViews)

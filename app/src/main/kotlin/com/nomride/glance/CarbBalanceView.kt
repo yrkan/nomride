@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
+import androidx.glance.action.Action
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -22,6 +23,7 @@ fun CarbBalanceView(
     burnRateGph: Double,
     lastIntakeTimestampMs: Long,
     viewConfig: ViewConfig,
+    tapAction: Action? = null,
 ) {
     val layoutSize = getLayoutSize(viewConfig)
     val bgColor = GlanceColors.balanceBgColor(balance)
@@ -29,7 +31,7 @@ fun CarbBalanceView(
     val dimColor = GlanceColors.balanceDimColor(balance)
     val balanceText = "${balance.toInt()}g"
 
-    ColoredFieldContainer(bgColor = bgColor) {
+    ColoredFieldContainer(bgColor = bgColor, tapAction = tapAction) {
         when (layoutSize) {
             LayoutSize.SMALL -> {
                 ValueText(text = balanceText, color = textColor, fontSize = 24.sp)

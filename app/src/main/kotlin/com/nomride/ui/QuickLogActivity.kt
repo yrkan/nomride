@@ -1,5 +1,7 @@
 package com.nomride.ui
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -58,17 +60,29 @@ import com.nomride.ui.theme.WaterDark
 import com.nomride.util.Preferences
 
 class QuickLogActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_MODE = "mode"
+        const val MODE_FOOD = "food"
+        const val MODE_WATER = "water"
+
+        /** Intent that opens the food or water log screen; used by bonus actions and data field taps. */
+        fun intent(context: Context, mode: String): Intent =
+            Intent(context, QuickLogActivity::class.java)
+                .putExtra(EXTRA_MODE, mode)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
     private lateinit var preferences: Preferences
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         preferences = NomRideExtensionHolder.preferences ?: Preferences(applicationContext)
 
-        val mode = intent?.getStringExtra("mode") ?: "food"
+        val mode = intent?.getStringExtra(EXTRA_MODE) ?: MODE_FOOD
 
         setContent {
             NomRideTheme {
-                if (mode == "water") {
+                if (mode == MODE_WATER) {
                     WaterLogScreen(
                         onLog = { ml -> logWater(ml) },
                         onCancel = { finish() },

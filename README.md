@@ -14,7 +14,7 @@ Track carb balance, burn rate, hydration, and get eat/drink reminders during rid
 - **Carb Balance** — real-time balance of carbs eaten vs burned, based on power/FTP zones
 - **Burn Rate** — current carbohydrate burn rate (g/h)
 - **Hydration Tracking** — water intake logging with rate (ml/h) and sip count
-- **Quick Logging** — log food and water via bonus actions or tap
+- **Quick Logging** — log food and water by tapping a data field or via bonus actions
 - **Eat/Drink Alerts** — configurable reminders based on time intervals
 - **FIT Export** — carb data written to FIT files for post-ride analysis
 - **Food Templates** — pre-configured food items (gels, bars, bananas, etc.)
@@ -60,6 +60,15 @@ Black background with blue (#3B82F6) value text. Shows total water intake, rate 
 | Carbs Burned | Total carbs burned during ride (g) |
 | Carbs Eaten | Total carbs consumed during ride (g) |
 | Burn Rate | Current burn rate (g/h) |
+
+## Logging Food and Water During a Ride
+
+There are two ways to log, and both open the same picker of your food templates (or water amounts):
+
+1. **Tap a data field.** Add the **Carb Balance** or **Quick Log** field to a ride page, then tap it during a ride to open the food picker. Tap the **Hydration** field to open the water picker. Tap an item to log it.
+2. **Bonus actions.** Assign the actions below to a button in the Karoo's controller/button settings (or to a remote such as SRAM AXS or an ANT+ controller).
+
+Edit your food templates, and pick the default (★) used by Quick Gel and eat reminders, in NomRide's settings: tap NomRide in the Karoo's extension list.
 
 ## Bonus Actions
 

@@ -7,6 +7,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
+import androidx.glance.action.Action
+import androidx.glance.action.clickable
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -26,13 +28,19 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 
+/** Makes the whole data field open [action] when tapped during a ride; no-op when null. */
+private fun GlanceModifier.tappable(action: Action?): GlanceModifier =
+    if (action != null) clickable(action) else this
+
 @Composable
 fun DataFieldContainer(
+    tapAction: Action? = null,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
+            .tappable(tapAction)
             .cornerRadius(8.dp)
             .background(GlanceColors.Background)
             .padding(4.dp),
@@ -45,11 +53,13 @@ fun DataFieldContainer(
 @Composable
 fun ColoredFieldContainer(
     bgColor: Color,
+    tapAction: Action? = null,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
+            .tappable(tapAction)
             .cornerRadius(8.dp)
             .background(bgColor)
             .padding(4.dp),

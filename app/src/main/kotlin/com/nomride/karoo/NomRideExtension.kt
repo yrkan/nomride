@@ -3,7 +3,6 @@ package com.nomride.karoo
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import com.nomride.BuildConfig
@@ -202,17 +201,8 @@ class NomRideExtension : KarooExtension("nomride", BuildConfig.VERSION_NAME) {
 
     override fun onBonusAction(actionId: String) {
         when (actionId) {
-            "log-food" -> {
-                val intent = Intent(this, QuickLogActivity::class.java)
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(intent)
-            }
-            "log-water" -> {
-                val intent = Intent(this, QuickLogActivity::class.java)
-                    .putExtra("mode", "water")
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(intent)
-            }
+            "log-food" -> startActivity(QuickLogActivity.intent(this, QuickLogActivity.MODE_FOOD))
+            "log-water" -> startActivity(QuickLogActivity.intent(this, QuickLogActivity.MODE_WATER))
             "quick-gel" -> {
                 val template = preferences.getDefaultTemplate()
                 val entry = IntakeEntry(

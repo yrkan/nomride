@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
+import androidx.glance.action.Action
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Spacer
@@ -19,11 +20,12 @@ fun HydrationView(
     mlPerHour: Double,
     sipCount: Int,
     viewConfig: ViewConfig,
+    tapAction: Action? = null,
 ) {
     val layoutSize = getLayoutSize(viewConfig)
     val waterInt = totalWaterMl.toInt()
 
-    DataFieldContainer {
+    DataFieldContainer(tapAction = tapAction) {
         when (layoutSize) {
             LayoutSize.SMALL -> {
                 ValueText(text = "$waterInt", color = GlanceColors.Water, fontSize = 24.sp)
