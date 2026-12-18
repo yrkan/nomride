@@ -9,6 +9,8 @@ import com.nomride.engine.CarbBalanceTracker
 import com.nomride.ui.QuickLogActivity
 import com.nomride.util.Preferences
 import com.nomride.glance.QuickLogStatusView
+import com.nomride.model.IntakeEntry
+import com.nomride.model.RideNutritionState
 import io.hammerhead.karooext.extension.DataTypeImpl
 import io.hammerhead.karooext.internal.Emitter
 import io.hammerhead.karooext.internal.ViewEmitter
@@ -60,6 +62,7 @@ class QuickLogStatusDataType(
                         balance = -47.0,
                         burnRateGph = 45.0,
                         viewConfig = config,
+                        lastIntakeAmount = "25g",
                     )
                 }
                 emitter.updateView(result.remoteViews)
@@ -75,6 +78,7 @@ class QuickLogStatusDataType(
                             balance = state.balance,
                             burnRateGph = state.burnRateGph,
                             viewConfig = config,
+                            lastIntakeAmount = lastIntakeAmount(state),
                             tapAction = tapAction.takeIf { tapEnabled },
                         )
                     }
@@ -89,3 +93,8 @@ class QuickLogStatusDataType(
     }
 }
 
+/** Carbs of the last food entry ("25g"), or null for water or when nothing is logged. */
+private fun lastIntakeAmount(state: RideNutritionState): String? =
+    state.intakeLog.lastOrNull()
+        ?.takeIf { it.type == IntakeEntry.IntakeType.FOOD }
+        ?.let { "${it.carbsGrams.toInt()}g" }
