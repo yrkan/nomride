@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import com.nomride.ui.NomRideExtensionHolder
 import com.nomride.ui.QuickLogActivity
 import io.hammerhead.karooext.models.PlayBeepPattern
@@ -22,6 +23,11 @@ class FieldTapReceiver : BroadcastReceiver() {
         if (intent.action != ACTION_OPEN_LOG) return
         val mode = intent.getStringExtra(QuickLogActivity.EXTRA_MODE) ?: QuickLogActivity.MODE_FOOD
         Timber.d("Data field tapped, opening %s log", mode)
+
+        if (NomRideExtensionHolder.tracker?.rideActive != true) {
+            Toast.makeText(context, QuickLogActivity.NO_RIDE_MESSAGE, Toast.LENGTH_SHORT).show()
+            return
+        }
 
         // Short tick so the rider knows the tap registered.
         NomRideExtensionHolder.karooSystem?.dispatch(

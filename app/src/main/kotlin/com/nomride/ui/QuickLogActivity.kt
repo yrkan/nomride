@@ -66,6 +66,13 @@ class QuickLogActivity : ComponentActivity() {
         const val MODE_FOOD = "food"
         const val MODE_WATER = "water"
         const val SKIPPED_MESSAGE = "Not logged: you logged something a few seconds ago"
+        const val NO_RIDE_MESSAGE = "Start a ride to log food and water"
+
+        fun resultMessage(result: CarbBalanceTracker.LogResult, logged: String): String = when (result) {
+            CarbBalanceTracker.LogResult.LOGGED -> logged
+            CarbBalanceTracker.LogResult.TOO_SOON -> SKIPPED_MESSAGE
+            CarbBalanceTracker.LogResult.NO_RIDE -> NO_RIDE_MESSAGE
+        }
 
         /** Intent that opens the food or water log screen; used by bonus actions and data field taps. */
         fun intent(context: Context, mode: String): Intent =
@@ -81,6 +88,12 @@ class QuickLogActivity : ComponentActivity() {
         preferences = NomRideExtensionHolder.preferences ?: Preferences(applicationContext)
 
         val mode = intent?.getStringExtra(EXTRA_MODE) ?: MODE_FOOD
+        // Logging only counts during a ride (the Log Food / Log Water bonus actions land here too).
+        if (NomRideExtensionHolder.tracker?.rideActive != true) {
+            Toast.makeText(this, NO_RIDE_MESSAGE, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
 
         setContent {
             NomRideTheme {
@@ -115,7 +128,7 @@ class QuickLogActivity : ComponentActivity() {
             templateName = template.name,
             templateEmoji = template.emoji.ifEmpty { null },
         )
-        val message = if (tracker.logIntake(entry)) "Logged ${template.name} (${template.carbsGrams}g)" else SKIPPED_MESSAGE
+        val message = resultMessage(tracker.logIntake(entry), "Logged ${template.name} (${template.carbsGrams}g)")
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         finish()
     }
@@ -133,7 +146,7 @@ class QuickLogActivity : ComponentActivity() {
             type = IntakeEntry.IntakeType.FOOD,
             templateName = "Custom ${grams}g",
         )
-        val message = if (tracker.logIntake(entry)) "Logged ${grams}g carbs" else SKIPPED_MESSAGE
+        val message = resultMessage(tracker.logIntake(entry), "Logged ${grams}g carbs")
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         finish()
     }
@@ -145,7 +158,7 @@ class QuickLogActivity : ComponentActivity() {
             finish()
             return
         }
-        val message = if (tracker.logWater(ml.toDouble())) "Logged ${ml}ml water" else SKIPPED_MESSAGE
+        val message = resultMessage(tracker.logWater(ml.toDouble()), "Logged ${ml}ml water")
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         finish()
     }

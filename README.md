@@ -63,7 +63,7 @@ Black background with blue (#3B82F6) value text. Shows total water intake, rate 
 
 ## Logging Food and Water During a Ride
 
-There are two ways to log, and both open the same picker of your food templates (or water amounts):
+Logging works while a ride is recording or paused; outside a ride NomRide shows "Start a ride to log food and water" instead. There are two ways to log, and both open the same picker of your food templates (or water amounts):
 
 1. **Tap a data field.** Add the **Carb Balance** or **Quick Log** field to a ride page, then tap it during a ride to open the food picker. Tap the **Hydration** field to open the water picker. A short tick confirms the tap; tap an item to log it. A tappable field no longer opens the Karoo's long-press field editor: turn off **Tap fields to log** in NomRide's settings to get long-press back.
 2. **Bonus actions.** Assign the actions below to a button in the Karoo's controller/button settings (or to a remote such as SRAM AXS or an ANT+ controller).

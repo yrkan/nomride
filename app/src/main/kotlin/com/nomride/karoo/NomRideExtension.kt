@@ -148,6 +148,7 @@ class NomRideExtension : KarooExtension("nomride", BuildConfig.VERSION_NAME) {
     private fun observeRideLifecycle(scope: CoroutineScope) {
         scope.launch {
             karooSystem.consumerFlow<RideState>().collect { rideState ->
+                tracker.rideActive = rideState !is RideState.Idle
                 when (rideState) {
                     is RideState.Recording -> {
                         if (!wasRecording) {
@@ -226,10 +227,13 @@ class NomRideExtension : KarooExtension("nomride", BuildConfig.VERSION_NAME) {
                     templateName = template.name,
                     templateEmoji = template.emoji.ifEmpty { null },
                 )
-                if (tracker.logIntake(entry)) {
-                    showActionAlert("Logged ${template.name}", "${template.carbsGrams}g carbs")
-                } else {
-                    showActionAlert("Not logged", "You logged something a few seconds ago")
+                when (tracker.logIntake(entry)) {
+                    CarbBalanceTracker.LogResult.LOGGED ->
+                        showActionAlert("Logged ${template.name}", "${template.carbsGrams}g carbs")
+                    CarbBalanceTracker.LogResult.TOO_SOON ->
+                        showActionAlert("Not logged", "You logged something a few seconds ago")
+                    CarbBalanceTracker.LogResult.NO_RIDE ->
+                        showActionAlert("Not logged", "Start a ride to log food")
                 }
             }
             "undo-last" -> {
