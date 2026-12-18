@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
+import androidx.glance.appwidget.action.actionSendBroadcast
 import com.nomride.engine.CarbBalanceTracker
+import com.nomride.ui.QuickLogActivity
+import com.nomride.util.Preferences
 import com.nomride.glance.CarbBalanceView
 import io.hammerhead.karooext.extension.DataTypeImpl
 import io.hammerhead.karooext.internal.Emitter
@@ -16,11 +19,13 @@ import io.hammerhead.karooext.models.UpdateGraphicConfig
 import io.hammerhead.karooext.models.ViewConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
 class CarbBalanceDataType(
     private val tracker: CarbBalanceTracker,
+    private val preferences: Preferences,
     extension: String,
 ) : DataTypeImpl(extension, "carb-balance") {
     private val glance = GlanceRemoteViews()
@@ -59,7 +64,9 @@ class CarbBalanceDataType(
                 }
                 emitter.updateView(result.remoteViews)
             } else {
-                tracker.stateFlow.collect { state ->
+                // Unless turned off in settings, tapping the field opens the food log screen.
+                val tapAction = actionSendBroadcast(FieldTapReceiver.intent(context, QuickLogActivity.MODE_FOOD))
+                combine(tracker.stateFlow, preferences.tapToLogFlow()) { state, tap -> state to tap }.collect { (state, tapEnabled) ->
                     val result = glance.compose(context, DpSize.Unspecified) {
                         CarbBalanceView(
                             balance = state.balance,
@@ -68,6 +75,7 @@ class CarbBalanceDataType(
                             burnRateGph = state.burnRateGph,
                             lastIntakeTimestampMs = state.lastIntakeTimestampMs,
                             viewConfig = config,
+                            tapAction = tapAction.takeIf { tapEnabled },
                         )
                     }
                     emitter.updateView(result.remoteViews)

@@ -8,6 +8,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
 
+/**
+ * Holds the ride's nutrition state. The burn engine updates it from a background thread while
+ * logging happens on the main thread, so every read-modify-write of the state is @Synchronized;
+ * otherwise a burn update could overwrite a food entry logged at the same moment.
+ */
 class CarbBalanceTracker(private val preferences: Preferences) {
     private val _stateFlow = MutableStateFlow(RideNutritionState())
     val stateFlow: StateFlow<RideNutritionState> = _stateFlow.asStateFlow()
@@ -16,11 +21,20 @@ class CarbBalanceTracker(private val preferences: Preferences) {
 
     private var lastSaveTimeMs = 0L
     private val saveIntervalMs = 30_000L
-    private val undoWindowMs = 60_000L
     private val debounceMs = 3_000L
     private var lastLogTimeMs = 0L
 
     private var isRiding = false
+
+    /**
+     * True while a ride is recording or paused, set by NomRideExtension from the Karoo's ride state.
+     * Food and water are only logged then, so nothing logged on the ride screen before Start (or
+     * after the ride) ends up in a ride's totals.
+     */
+    @Volatile
+    var rideActive: Boolean = false
+
+    enum class LogResult { LOGGED, TOO_SOON, NO_RIDE }
 
     fun init() {
         val saved = preferences.loadNutritionState()
@@ -33,14 +47,9 @@ class CarbBalanceTracker(private val preferences: Preferences) {
     fun onRideStart() {
         if (!isRiding) {
             isRiding = true
-            // Only reset if the previous state was fully idle (no data)
-            // If there's existing data, it means extension restarted mid-ride
+            // NomRideExtension has already reset the state unless this ride is being resumed.
             val current = _stateFlow.value
-            if (current.totalBurned == 0.0 && current.totalEaten == 0.0) {
-                Timber.d("New ride started, state already clean")
-            } else {
-                Timber.d("Ride start with existing state — possibly resumed after extension restart")
-            }
+            Timber.d("Ride recording: burned=%.1f eaten=%.1f", current.totalBurned, current.totalEaten)
         }
     }
 
@@ -57,6 +66,7 @@ class CarbBalanceTracker(private val preferences: Preferences) {
         reset()
     }
 
+    @Synchronized
     fun addBurned(grams: Double) {
         if (grams <= 0) return
         val now = System.currentTimeMillis()
@@ -81,11 +91,14 @@ class CarbBalanceTracker(private val preferences: Preferences) {
         maybeSave(now)
     }
 
-    fun logIntake(entry: IntakeEntry): Boolean {
+    /** Logs [entry] unless no ride is active or something was logged in the last few seconds. */
+    @Synchronized
+    fun logIntake(entry: IntakeEntry): LogResult {
+        if (!rideActive) return LogResult.NO_RIDE
         val now = System.currentTimeMillis()
         if (now - lastLogTimeMs < debounceMs) {
             Timber.d("Debounced intake log")
-            return false
+            return LogResult.TOO_SOON
         }
         lastLogTimeMs = now
 
@@ -99,12 +112,15 @@ class CarbBalanceTracker(private val preferences: Preferences) {
         )
         maybeSave(now)
         Timber.d("Logged food: %s %.0fg", entry.templateName, entry.carbsGrams)
-        return true
+        return LogResult.LOGGED
     }
 
-    fun logWater(ml: Double): Boolean {
+    /** Logs water, with the same conditions as [logIntake]. */
+    @Synchronized
+    fun logWater(ml: Double): LogResult {
+        if (!rideActive) return LogResult.NO_RIDE
         val now = System.currentTimeMillis()
-        if (now - lastLogTimeMs < debounceMs) return false
+        if (now - lastLogTimeMs < debounceMs) return LogResult.TOO_SOON
         lastLogTimeMs = now
 
         val entry = IntakeEntry(
@@ -124,17 +140,19 @@ class CarbBalanceTracker(private val preferences: Preferences) {
         )
         maybeSave(now)
         Timber.d("Logged water: %.0fml", ml)
-        return true
+        return LogResult.LOGGED
     }
 
-    fun undoLast(): Boolean {
+    /** Removes and returns the last entry, or null if there is none within the undo window. */
+    @Synchronized
+    fun undoLast(): IntakeEntry? {
         val current = _stateFlow.value
-        val lastEntry = current.intakeLog.lastOrNull() ?: return false
+        val lastEntry = current.intakeLog.lastOrNull() ?: return null
 
         val now = System.currentTimeMillis()
-        if (now - lastEntry.timestampMs > undoWindowMs) {
+        if (now - lastEntry.timestampMs > UNDO_WINDOW_MS) {
             Timber.d("Undo window expired")
-            return false
+            return null
         }
 
         val newLog = current.intakeLog.dropLast(1)
@@ -157,9 +175,10 @@ class CarbBalanceTracker(private val preferences: Preferences) {
             )
         }
         Timber.d("Undid last entry: %s", lastEntry.templateName)
-        return true
+        return lastEntry
     }
 
+    @Synchronized
     fun reset() {
         _stateFlow.value = RideNutritionState()
         burnRateSamples.clear()
@@ -167,6 +186,12 @@ class CarbBalanceTracker(private val preferences: Preferences) {
         preferences.clearNutritionState()
     }
 
+    /** The last entry if it can still be undone, else null. */
+    fun undoableEntry(): IntakeEntry? =
+        _stateFlow.value.intakeLog.lastOrNull()
+            ?.takeIf { System.currentTimeMillis() - it.timestampMs <= UNDO_WINDOW_MS }
+
+    @Synchronized
     fun forceSave() {
         preferences.saveNutritionState(_stateFlow.value)
     }
@@ -176,5 +201,10 @@ class CarbBalanceTracker(private val preferences: Preferences) {
             preferences.saveNutritionState(_stateFlow.value)
             lastSaveTimeMs = now
         }
+    }
+
+    companion object {
+        /** How long after logging an entry it can be undone. */
+        const val UNDO_WINDOW_MS = 60_000L
     }
 }

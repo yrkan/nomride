@@ -57,8 +57,9 @@ class EatAlertManager(
                 if (elapsedMinutes < preferences.reminderStartMinutes) continue
 
                 val state = tracker.stateFlow.value
-                val minutesSinceLastEat = if (state.lastIntakeTimestampMs > 0) {
-                    (System.currentTimeMillis() - state.lastIntakeTimestampMs) / 60_000
+                // Food only: logging water shouldn't hold back the eat reminder.
+                val minutesSinceLastEat = if (state.lastFoodTimestampMs > 0) {
+                    (System.currentTimeMillis() - state.lastFoodTimestampMs) / 60_000
                 } else {
                     Long.MAX_VALUE
                 }
@@ -75,6 +76,12 @@ class EatAlertManager(
 
                 val elapsedMinutes = (System.currentTimeMillis() - recordingStartTimeMs) / 60_000
                 if (elapsedMinutes < preferences.reminderStartMinutes) continue
+
+                // Like the eat reminder: skip it if water was logged in the last half interval.
+                val lastWaterMs = tracker.stateFlow.value.lastWaterTimestampMs
+                if (lastWaterMs > 0 &&
+                    (System.currentTimeMillis() - lastWaterMs) / 60_000 < preferences.drinkIntervalMinutes / 2
+                ) continue
 
                 dispatchDrinkAlert()
             }
@@ -108,7 +115,8 @@ class EatAlertManager(
             SystemNotification(
                 "eat-notification",
                 "Time to eat! Recommended: ${defaultTemplate.carbsGrams}g carbs. Balance: ${balance.toInt()}g",
-                action = "Log ${defaultTemplate.name} ${defaultTemplate.carbsGrams}g",
+                // Opens the food picker; it doesn't log the default food by itself.
+                action = "Open food log",
                 actionIntent = "com.nomride.QUICK_LOG",
             ),
         )

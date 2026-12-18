@@ -1,5 +1,7 @@
 package com.nomride.ui
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -56,21 +58,51 @@ import com.nomride.ui.theme.SurfaceVariant
 import com.nomride.ui.theme.Water
 import com.nomride.ui.theme.WaterDark
 import com.nomride.util.Preferences
+import io.hammerhead.karooext.KarooSystemService
 
 class QuickLogActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_MODE = "mode"
+        const val MODE_FOOD = "food"
+        const val MODE_WATER = "water"
+        const val SKIPPED_MESSAGE = "Not logged: you logged something a few seconds ago"
+        const val NO_RIDE_MESSAGE = "Start a ride to log food and water"
+
+        fun resultMessage(result: CarbBalanceTracker.LogResult, logged: String): String = when (result) {
+            CarbBalanceTracker.LogResult.LOGGED -> logged
+            CarbBalanceTracker.LogResult.TOO_SOON -> SKIPPED_MESSAGE
+            CarbBalanceTracker.LogResult.NO_RIDE -> NO_RIDE_MESSAGE
+        }
+
+        /** Intent that opens the food or water log screen; used by bonus actions and data field taps. */
+        fun intent(context: Context, mode: String): Intent =
+            Intent(context, QuickLogActivity::class.java)
+                .putExtra(EXTRA_MODE, mode)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
     private lateinit var preferences: Preferences
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         preferences = NomRideExtensionHolder.preferences ?: Preferences(applicationContext)
 
-        val mode = intent?.getStringExtra("mode") ?: "food"
+        val mode = intent?.getStringExtra(EXTRA_MODE) ?: MODE_FOOD
+        // Logging only counts during a ride (the Log Food / Log Water bonus actions land here too).
+        if (NomRideExtensionHolder.tracker?.rideActive != true) {
+            Toast.makeText(this, NO_RIDE_MESSAGE, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+        val undoLabel = NomRideExtensionHolder.tracker?.undoableEntry()?.let { undoLabel(it) }
 
         setContent {
             NomRideTheme {
-                if (mode == "water") {
+                if (mode == MODE_WATER) {
                     WaterLogScreen(
                         onLog = { ml -> logWater(ml) },
+                        undoLabel = undoLabel,
+                        onUndo = { undoLast() },
                         onCancel = { finish() },
                     )
                 } else {
@@ -78,6 +110,8 @@ class QuickLogActivity : ComponentActivity() {
                         templates = preferences.loadFoodTemplates(),
                         onLog = { template -> logFood(template) },
                         onLogCustom = { grams -> logCustom(grams) },
+                        undoLabel = undoLabel,
+                        onUndo = { undoLast() },
                         onCancel = { finish() },
                     )
                 }
@@ -99,8 +133,8 @@ class QuickLogActivity : ComponentActivity() {
             templateName = template.name,
             templateEmoji = template.emoji.ifEmpty { null },
         )
-        tracker.logIntake(entry)
-        Toast.makeText(this, "Logged ${template.name} (${template.carbsGrams}g)", Toast.LENGTH_SHORT).show()
+        val message = resultMessage(tracker.logIntake(entry), "Logged ${template.name} (${template.carbsGrams}g)")
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         finish()
     }
 
@@ -117,9 +151,23 @@ class QuickLogActivity : ComponentActivity() {
             type = IntakeEntry.IntakeType.FOOD,
             templateName = "Custom ${grams}g",
         )
-        tracker.logIntake(entry)
-        Toast.makeText(this, "Logged ${grams}g carbs", Toast.LENGTH_SHORT).show()
+        val message = resultMessage(tracker.logIntake(entry), "Logged ${grams}g carbs")
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         finish()
+    }
+
+    private fun undoLast() {
+        val undone = NomRideExtensionHolder.tracker?.undoLast()
+        val message = if (undone != null) "Undid ${undoLabel(undone)}" else "Nothing to undo (over 60 s ago)"
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        finish()
+    }
+
+    /** "⚡ Energy Gel (25g)" or "500ml water". */
+    private fun undoLabel(entry: IntakeEntry): String {
+        val name = listOfNotNull(entry.templateEmoji, entry.templateName).joinToString(" ").ifEmpty { "last entry" }
+        val grams = "${entry.carbsGrams.toInt()}g"
+        return if (entry.type == IntakeEntry.IntakeType.FOOD && !name.endsWith(grams)) "$name ($grams)" else name
     }
 
     private fun logWater(ml: Int) {
@@ -129,8 +177,8 @@ class QuickLogActivity : ComponentActivity() {
             finish()
             return
         }
-        tracker.logWater(ml.toDouble())
-        Toast.makeText(this, "Logged ${ml}ml water", Toast.LENGTH_SHORT).show()
+        val message = resultMessage(tracker.logWater(ml.toDouble()), "Logged ${ml}ml water")
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         finish()
     }
 }
@@ -138,6 +186,7 @@ class QuickLogActivity : ComponentActivity() {
 object NomRideExtensionHolder {
     var tracker: CarbBalanceTracker? = null
     var preferences: Preferences? = null
+    var karooSystem: KarooSystemService? = null
 }
 
 @Composable
@@ -145,6 +194,8 @@ fun FoodLogScreen(
     templates: List<FoodTemplate>,
     onLog: (FoodTemplate) -> Unit,
     onLogCustom: (Int) -> Unit,
+    undoLabel: String? = null,
+    onUndo: () -> Unit = {},
     onCancel: () -> Unit,
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
@@ -312,6 +363,7 @@ fun FoodLogScreen(
                     .padding(horizontal = 12.dp, vertical = if (isCompact) 8.dp else 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (undoLabel != null) UndoRow(undoLabel, onUndo, isCompact)
                 templates.forEach { template ->
                     Row(
                         modifier = Modifier
@@ -390,10 +442,34 @@ fun FoodLogScreen(
     }
 }
 
+/** Shown at the top of the pickers for 60 s after logging, to undo a mistaken entry. */
+@Composable
+private fun UndoRow(label: String, onUndo: () -> Unit, isCompact: Boolean) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(SurfaceVariant)
+            .clickable(onClick = onUndo)
+            .padding(horizontal = 12.dp, vertical = if (isCompact) 10.dp else 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "↩ Undo $label",
+            fontSize = if (isCompact) 13.sp else 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = OnSurface,
+            maxLines = 1,
+        )
+    }
+}
+
 @Composable
 fun WaterLogScreen(
     onLog: (Int) -> Unit,
     onCancel: () -> Unit,
+    undoLabel: String? = null,
+    onUndo: () -> Unit = {},
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val isCompact = screenHeight < 420.dp
@@ -440,6 +516,7 @@ fun WaterLogScreen(
                 .padding(horizontal = 12.dp, vertical = if (isCompact) 8.dp else 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            if (undoLabel != null) UndoRow(undoLabel, onUndo, isCompact)
             waterOptions.forEach { ml ->
                 Box(
                     modifier = Modifier

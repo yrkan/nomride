@@ -14,7 +14,7 @@ Track carb balance, burn rate, hydration, and get eat/drink reminders during rid
 - **Carb Balance** — real-time balance of carbs eaten vs burned, based on power/FTP zones
 - **Burn Rate** — current carbohydrate burn rate (g/h)
 - **Hydration Tracking** — water intake logging with rate (ml/h) and sip count
-- **Quick Logging** — log food and water via bonus actions or tap
+- **Quick Logging** — log food and water by tapping a data field or via bonus actions
 - **Eat/Drink Alerts** — configurable reminders based on time intervals
 - **FIT Export** — carb data written to FIT files for post-ride analysis
 - **Food Templates** — pre-configured food items (gels, bars, bananas, etc.)
@@ -61,6 +61,15 @@ Black background with blue (#3B82F6) value text. Shows total water intake, rate 
 | Carbs Eaten | Total carbs consumed during ride (g) |
 | Burn Rate | Current burn rate (g/h) |
 
+## Logging Food and Water During a Ride
+
+Logging works while a ride is recording or paused; outside a ride NomRide shows "Start a ride to log food and water" instead. There are two ways to log, and both open the same picker of your food templates (or water amounts):
+
+1. **Tap a data field.** Add the **Carb Balance** or **Quick Log** field to a ride page, then tap it during a ride to open the food picker. Tap the **Hydration** field to open the water picker. A short tick confirms the tap; tap an item to log it. A tappable field no longer opens the Karoo's long-press field editor: turn off **Tap fields to log** in NomRide's settings to get long-press back.
+2. **Bonus actions.** Assign the actions below to a button in the Karoo's controller/button settings (or to a remote such as SRAM AXS or an ANT+ controller).
+
+Edit your food templates, and pick the default (★) used by Quick Gel and eat reminders, in NomRide's settings: tap NomRide in the Karoo's extension list.
+
 ## Bonus Actions
 
 - **Log Food** — open food logging screen
@@ -100,16 +109,16 @@ APK output: `app/build/outputs/apk/debug/nomride.apk`
 
 Tap the extension in Karoo's extension list to open settings:
 
-- **FTP / Weight** — override Karoo profile values or use defaults
 - **Food Templates** — customize quick-log food items (name, carbs per serving)
 - **Eat Reminder Interval** — how often to remind you to eat (15/20/30/45/60 min)
 - **Drink Reminder Interval** — how often to remind you to drink
 - **Sound Alerts** — enable/disable audible reminders
+- **Tap fields to log** — tap the Carb Balance, Quick Log or Hydration field to open the log screen (on by default; turn off to keep long-press-to-edit)
 - **FIT Export** — toggle carb data in FIT files (carbs_burned, carbs_eaten, carb_balance as DeveloperFields)
 
 ## How It Works
 
-NomRide estimates carbohydrate burn rate from your real-time power output relative to FTP zones. Higher intensity = higher carb burn fraction. The carb balance shows eaten minus burned, helping you stay fueled during long rides.
+NomRide estimates carbohydrate burn rate from your real-time power output relative to FTP zones, using the FTP in your Karoo profile. Higher intensity = higher carb burn fraction. Without a power reading or an FTP it assumes 55% of calories come from carbs. The carb balance shows eaten minus burned, helping you stay fueled during long rides.
 
 ### Architecture
 
