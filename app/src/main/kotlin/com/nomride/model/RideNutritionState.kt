@@ -14,4 +14,12 @@ data class RideNutritionState(
     val intakeLog: List<IntakeEntry> = emptyList(),
 ) {
     val balance: Double get() = totalEaten - totalBurned
+
+    /** Time of the last food entry (water excluded), or 0 if none. */
+    val lastFoodTimestampMs: Long
+        get() = intakeLog.lastOrNull { it.type == IntakeEntry.IntakeType.FOOD }?.timestampMs ?: 0L
+
+    /** Time of the last water entry, or 0 if none. */
+    val lastWaterTimestampMs: Long
+        get() = intakeLog.lastOrNull { it.type == IntakeEntry.IntakeType.WATER }?.timestampMs ?: 0L
 }

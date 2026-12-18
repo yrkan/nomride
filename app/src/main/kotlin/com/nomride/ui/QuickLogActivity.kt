@@ -58,6 +58,10 @@ import com.nomride.ui.theme.WaterDark
 import com.nomride.util.Preferences
 
 class QuickLogActivity : ComponentActivity() {
+    companion object {
+        const val SKIPPED_MESSAGE = "Not logged: you logged something a few seconds ago"
+    }
+
     private lateinit var preferences: Preferences
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,8 +103,8 @@ class QuickLogActivity : ComponentActivity() {
             templateName = template.name,
             templateEmoji = template.emoji.ifEmpty { null },
         )
-        tracker.logIntake(entry)
-        Toast.makeText(this, "Logged ${template.name} (${template.carbsGrams}g)", Toast.LENGTH_SHORT).show()
+        val message = if (tracker.logIntake(entry)) "Logged ${template.name} (${template.carbsGrams}g)" else SKIPPED_MESSAGE
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         finish()
     }
 
@@ -117,8 +121,8 @@ class QuickLogActivity : ComponentActivity() {
             type = IntakeEntry.IntakeType.FOOD,
             templateName = "Custom ${grams}g",
         )
-        tracker.logIntake(entry)
-        Toast.makeText(this, "Logged ${grams}g carbs", Toast.LENGTH_SHORT).show()
+        val message = if (tracker.logIntake(entry)) "Logged ${grams}g carbs" else SKIPPED_MESSAGE
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         finish()
     }
 
@@ -129,8 +133,8 @@ class QuickLogActivity : ComponentActivity() {
             finish()
             return
         }
-        tracker.logWater(ml.toDouble())
-        Toast.makeText(this, "Logged ${ml}ml water", Toast.LENGTH_SHORT).show()
+        val message = if (tracker.logWater(ml.toDouble())) "Logged ${ml}ml water" else SKIPPED_MESSAGE
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         finish()
     }
 }

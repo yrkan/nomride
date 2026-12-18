@@ -105,8 +105,6 @@ fun SettingsScreen(
     var reminderStart by remember { mutableIntStateOf(preferences.reminderStartMinutes) }
     var soundEnabled by remember { mutableStateOf(preferences.soundEnabled) }
     var fitExport by remember { mutableStateOf(preferences.fitExportEnabled) }
-    var ftpOverride by remember { mutableIntStateOf(preferences.ftpOverride) }
-    var weightOverride by remember { mutableStateOf(preferences.weightOverride) }
 
     val templates = remember { mutableStateListOf(*preferences.loadFoodTemplates().toTypedArray()) }
     var showAddTemplate by remember { mutableStateOf(false) }
@@ -155,27 +153,6 @@ fun SettingsScreen(
                 .padding(horizontal = 12.dp, vertical = if (isCompact) 8.dp else 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (isCompact) 12.dp else 16.dp),
         ) {
-            // === PROFILE ===
-            SettingsSection(title = "PROFILE") {
-                FtpRow(
-                    value = ftpOverride,
-                    onUpdate = {
-                        ftpOverride = it
-                        preferences.ftpOverride = it
-                    },
-                    isCompact = isCompact,
-                )
-                CardDivider()
-                WeightRow(
-                    value = weightOverride,
-                    onUpdate = {
-                        weightOverride = it
-                        preferences.weightOverride = it
-                    },
-                    isCompact = isCompact,
-                )
-            }
-
             // === FOOD TEMPLATES ===
             SettingsSection(title = "FOOD TEMPLATES") {
                 templates.forEachIndexed { index, template ->
@@ -643,152 +620,6 @@ private fun NumericInputDialog(
 // =============================================================================
 // ROW COMPONENTS — all inside rounded cards now
 // =============================================================================
-
-@Composable
-private fun FtpRow(
-    value: Int,
-    onUpdate: (Int) -> Unit,
-    isCompact: Boolean,
-) {
-    var showDialog by remember { mutableStateOf(false) }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { showDialog = true }
-            .padding(horizontal = 12.dp, vertical = if (isCompact) 12.dp else 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column {
-            Text(
-                text = "FTP",
-                fontSize = if (isCompact) 12.sp else 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = OnSurface,
-            )
-            if (value == 0) {
-                Text(
-                    text = "From Karoo profile",
-                    fontSize = if (isCompact) 9.sp else 10.sp,
-                    color = OnSurfaceVariant,
-                )
-            }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = if (value > 0) "$value" else "---",
-                fontSize = if (isCompact) 20.sp else 24.sp,
-                fontWeight = FontWeight.Black,
-                color = Accent,
-            )
-            Text(
-                text = " W",
-                fontSize = if (isCompact) 12.sp else 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = Accent.copy(alpha = 0.6f),
-            )
-            Icon(
-                Icons.Default.Edit,
-                contentDescription = null,
-                tint = OnSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(14.dp),
-            )
-        }
-    }
-
-    if (showDialog) {
-        NumericInputDialog(
-            title = "FTP",
-            currentValue = if (value > 0) value.toString() else "",
-            unit = "W",
-            accentColor = Accent,
-            minValue = 50,
-            maxValue = 999,
-            onDismiss = { showDialog = false },
-            onConfirm = { newValue ->
-                onUpdate(newValue)
-                showDialog = false
-            },
-        )
-    }
-}
-
-@Composable
-private fun WeightRow(
-    value: Float,
-    onUpdate: (Float) -> Unit,
-    isCompact: Boolean,
-) {
-    var showDialog by remember { mutableStateOf(false) }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { showDialog = true }
-            .padding(horizontal = 12.dp, vertical = if (isCompact) 12.dp else 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column {
-            Text(
-                text = "Weight",
-                fontSize = if (isCompact) 12.sp else 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = OnSurface,
-            )
-            if (value == 0f) {
-                Text(
-                    text = "From Karoo profile",
-                    fontSize = if (isCompact) 9.sp else 10.sp,
-                    color = OnSurfaceVariant,
-                )
-            }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = if (value > 0f) "${value.toInt()}" else "---",
-                fontSize = if (isCompact) 18.sp else 22.sp,
-                fontWeight = FontWeight.Black,
-                color = AccentLight,
-            )
-            Text(
-                text = " kg",
-                fontSize = if (isCompact) 11.sp else 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = AccentLight.copy(alpha = 0.6f),
-            )
-            Icon(
-                Icons.Default.Edit,
-                contentDescription = null,
-                tint = OnSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(14.dp),
-            )
-        }
-    }
-
-    if (showDialog) {
-        NumericInputDialog(
-            title = "Weight",
-            currentValue = if (value > 0f) value.toInt().toString() else "",
-            unit = "kg",
-            accentColor = AccentLight,
-            minValue = 30,
-            maxValue = 200,
-            onDismiss = { showDialog = false },
-            onConfirm = { newValue ->
-                onUpdate(newValue.toFloat())
-                showDialog = false
-            },
-        )
-    }
-}
 
 @Composable
 private fun CompactValueRow(

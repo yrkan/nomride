@@ -100,7 +100,6 @@ APK output: `app/build/outputs/apk/debug/nomride.apk`
 
 Tap the extension in Karoo's extension list to open settings:
 
-- **FTP / Weight** — override Karoo profile values or use defaults
 - **Food Templates** — customize quick-log food items (name, carbs per serving)
 - **Eat Reminder Interval** — how often to remind you to eat (15/20/30/45/60 min)
 - **Drink Reminder Interval** — how often to remind you to drink
@@ -109,7 +108,7 @@ Tap the extension in Karoo's extension list to open settings:
 
 ## How It Works
 
-NomRide estimates carbohydrate burn rate from your real-time power output relative to FTP zones. Higher intensity = higher carb burn fraction. The carb balance shows eaten minus burned, helping you stay fueled during long rides.
+NomRide estimates carbohydrate burn rate from your real-time power output relative to FTP zones, using the FTP in your Karoo profile. Higher intensity = higher carb burn fraction. Without a power reading or an FTP it assumes 55% of calories come from carbs. The carb balance shows eaten minus burned, helping you stay fueled during long rides.
 
 ### Architecture
 

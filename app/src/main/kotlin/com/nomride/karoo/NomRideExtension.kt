@@ -21,6 +21,7 @@ import io.hammerhead.karooext.models.DataType
 import io.hammerhead.karooext.models.DeveloperField
 import io.hammerhead.karooext.models.FieldValue
 import io.hammerhead.karooext.models.FitEffect
+import io.hammerhead.karooext.models.InRideAlert
 import io.hammerhead.karooext.models.RideState
 import io.hammerhead.karooext.models.StreamState
 import io.hammerhead.karooext.models.WriteToRecordMesg
@@ -122,7 +123,7 @@ class NomRideExtension : KarooExtension("nomride", BuildConfig.VERSION_NAME) {
         karooSystem = KarooSystemService(this)
         preferences = Preferences(applicationContext)
         tracker = CarbBalanceTracker(preferences)
-        burnEngine = CarbBurnEngine(karooSystem, tracker, preferences)
+        burnEngine = CarbBurnEngine(karooSystem, tracker)
         alertManager = EatAlertManager(karooSystem, tracker, preferences)
 
         NomRideExtensionHolder.tracker = tracker
@@ -222,13 +223,37 @@ class NomRideExtension : KarooExtension("nomride", BuildConfig.VERSION_NAME) {
                     templateName = template.name,
                     templateEmoji = template.emoji.ifEmpty { null },
                 )
-                tracker.logIntake(entry)
+                if (tracker.logIntake(entry)) {
+                    showActionAlert("Logged ${template.name}", "${template.carbsGrams}g carbs")
+                } else {
+                    showActionAlert("Not logged", "You logged something a few seconds ago")
+                }
             }
             "undo-last" -> {
-                tracker.undoLast()
+                val undone = tracker.undoLast()
+                if (undone != null) {
+                    showActionAlert("Undid ${undone.templateName ?: "last entry"}", null)
+                } else {
+                    showActionAlert("Nothing to undo", "Undo works for 60 s after logging")
+                }
             }
             else -> Timber.w("Unknown action: %s", actionId)
         }
+    }
+
+    /** Brief alert so a bonus action pressed from a button gives visible feedback. */
+    private fun showActionAlert(title: String, detail: String?) {
+        karooSystem.dispatch(
+            InRideAlert(
+                id = "nomride-action-${System.currentTimeMillis()}",
+                icon = R.drawable.ic_food,
+                title = title,
+                detail = detail,
+                autoDismissMs = 3_000,
+                backgroundColor = R.color.alert_eat,
+                textColor = R.color.white,
+            ),
+        )
     }
 
     override fun onDestroy() {
