@@ -63,6 +63,8 @@ Black background with blue (#3B82F6) value text. Shows total water intake, rate 
 
 ## Bonus Actions
 
+Logging works while a ride is recording or paused; outside a ride NomRide shows "Start a ride to log food and water" instead.
+
 - **Log Food** — open food logging screen
 - **Log Water** — log water intake
 - **Quick Gel** — instant-log default food template

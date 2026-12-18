@@ -27,6 +27,16 @@ class CarbBalanceTracker(private val preferences: Preferences) {
 
     private var isRiding = false
 
+    /**
+     * True while a ride is recording or paused, set by NomRideExtension from the Karoo's ride state.
+     * Food and water are only logged then, so nothing logged on the ride screen before Start (or
+     * after the ride) ends up in a ride's totals.
+     */
+    @Volatile
+    var rideActive: Boolean = false
+
+    enum class LogResult { LOGGED, TOO_SOON, NO_RIDE }
+
     fun init() {
         val saved = preferences.loadNutritionState()
         if (saved != null) {
@@ -82,13 +92,14 @@ class CarbBalanceTracker(private val preferences: Preferences) {
         maybeSave(now)
     }
 
-    /** Returns false if the entry was skipped because something was logged in the last few seconds. */
+    /** Logs [entry] unless no ride is active or something was logged in the last few seconds. */
     @Synchronized
-    fun logIntake(entry: IntakeEntry): Boolean {
+    fun logIntake(entry: IntakeEntry): LogResult {
+        if (!rideActive) return LogResult.NO_RIDE
         val now = System.currentTimeMillis()
         if (now - lastLogTimeMs < debounceMs) {
             Timber.d("Debounced intake log")
-            return false
+            return LogResult.TOO_SOON
         }
         lastLogTimeMs = now
 
@@ -102,14 +113,15 @@ class CarbBalanceTracker(private val preferences: Preferences) {
         )
         maybeSave(now)
         Timber.d("Logged food: %s %.0fg", entry.templateName, entry.carbsGrams)
-        return true
+        return LogResult.LOGGED
     }
 
-    /** Returns false if skipped, as for [logIntake]. */
+    /** Logs water, with the same conditions as [logIntake]. */
     @Synchronized
-    fun logWater(ml: Double): Boolean {
+    fun logWater(ml: Double): LogResult {
+        if (!rideActive) return LogResult.NO_RIDE
         val now = System.currentTimeMillis()
-        if (now - lastLogTimeMs < debounceMs) return false
+        if (now - lastLogTimeMs < debounceMs) return LogResult.TOO_SOON
         lastLogTimeMs = now
 
         val entry = IntakeEntry(
@@ -129,7 +141,7 @@ class CarbBalanceTracker(private val preferences: Preferences) {
         )
         maybeSave(now)
         Timber.d("Logged water: %.0fml", ml)
-        return true
+        return LogResult.LOGGED
     }
 
     /** Removes and returns the last entry, or null if there is none within the undo window. */
