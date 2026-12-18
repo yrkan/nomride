@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import com.nomride.ui.NomRideExtensionHolder
 import com.nomride.ui.QuickLogActivity
 import io.hammerhead.karooext.models.PlayBeepPattern
@@ -37,9 +38,12 @@ class FieldTapReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_OPEN_LOG = "com.nomride.OPEN_LOG"
 
+        // Each mode needs its own data URI: Glance otherwise gives every field the same one, so
+        // Android would merge the food and water taps into a single PendingIntent.
         fun intent(context: Context, mode: String): Intent =
             Intent(ACTION_OPEN_LOG)
                 .setComponent(ComponentName(context, FieldTapReceiver::class.java))
+                .setData(Uri.parse("nomride://open-log/$mode"))
                 .putExtra(QuickLogActivity.EXTRA_MODE, mode)
     }
 }
