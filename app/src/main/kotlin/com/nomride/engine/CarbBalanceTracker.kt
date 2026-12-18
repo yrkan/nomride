@@ -38,14 +38,9 @@ class CarbBalanceTracker(private val preferences: Preferences) {
     fun onRideStart() {
         if (!isRiding) {
             isRiding = true
-            // Only reset if the previous state was fully idle (no data)
-            // If there's existing data, it means extension restarted mid-ride
+            // NomRideExtension has already reset the state unless this ride is being resumed.
             val current = _stateFlow.value
-            if (current.totalBurned == 0.0 && current.totalEaten == 0.0) {
-                Timber.d("New ride started, state already clean")
-            } else {
-                Timber.d("Ride start with existing state — possibly resumed after extension restart")
-            }
+            Timber.d("Ride recording: burned=%.1f eaten=%.1f", current.totalBurned, current.totalEaten)
         }
     }
 
