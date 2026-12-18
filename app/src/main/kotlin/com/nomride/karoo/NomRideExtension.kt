@@ -126,6 +126,7 @@ class NomRideExtension : KarooExtension("nomride", BuildConfig.VERSION_NAME) {
 
         NomRideExtensionHolder.tracker = tracker
         NomRideExtensionHolder.preferences = preferences
+        NomRideExtensionHolder.karooSystem = karooSystem
 
         serviceJob = scope.launch {
             karooSystem.connect { connected ->
@@ -230,6 +231,7 @@ class NomRideExtension : KarooExtension("nomride", BuildConfig.VERSION_NAME) {
         karooSystem.disconnect()
         NomRideExtensionHolder.tracker = null
         NomRideExtensionHolder.preferences = null
+        NomRideExtensionHolder.karooSystem = null
         super.onDestroy()
     }
 }

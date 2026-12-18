@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
-import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.action.actionSendBroadcast
 import com.nomride.engine.CarbBalanceTracker
 import com.nomride.ui.QuickLogActivity
 import com.nomride.glance.CarbBalanceView
@@ -62,7 +62,7 @@ class CarbBalanceDataType(
                 emitter.updateView(result.remoteViews)
             } else {
                 // Tapping the field during a ride opens the food log screen.
-                val tapAction = actionStartActivity(QuickLogActivity.intent(context, QuickLogActivity.MODE_FOOD))
+                val tapAction = actionSendBroadcast(FieldTapReceiver.intent(context, QuickLogActivity.MODE_FOOD))
                 tracker.stateFlow.collect { state ->
                     val result = glance.compose(context, DpSize.Unspecified) {
                         CarbBalanceView(

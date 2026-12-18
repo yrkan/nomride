@@ -58,6 +58,7 @@ import com.nomride.ui.theme.SurfaceVariant
 import com.nomride.ui.theme.Water
 import com.nomride.ui.theme.WaterDark
 import com.nomride.util.Preferences
+import io.hammerhead.karooext.KarooSystemService
 
 class QuickLogActivity : ComponentActivity() {
     companion object {
@@ -152,6 +153,7 @@ class QuickLogActivity : ComponentActivity() {
 object NomRideExtensionHolder {
     var tracker: CarbBalanceTracker? = null
     var preferences: Preferences? = null
+    var karooSystem: KarooSystemService? = null
 }
 
 @Composable
